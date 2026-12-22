@@ -13,7 +13,7 @@
 | Resource | Link |
 |---|---|
 | **Working Wokwi Simulation** | [wokwi.com/projects/484122371184537601](https://wokwi.com/projects/484122371184537601) |
-| **Live Web Dashboard (GitHub Pages)** | [janavitrivedi-art.github.io/IoT-Enabled-Smart-Agriculture-Monitoring-System/04_Dashboard/web_dashboard/](https://janavitrivedi-art.github.io/IoT-Enabled-Smart-Agriculture-Monitoring-System/04_Dashboard/web_dashboard/) *(requires GitHub Pages enabled on `main`)* |
+| **Live Web Dashboard (GitHub Pages)** | [janavitrivedi-art.github.io/IoT-Enabled-Smart-Agriculture-Monitoring-System/04_Dashboard/web_dashboard/](https://janavitrivedi-art.github.io/IoT-Enabled-Smart-Agriculture-Monitoring-System/04_Dashboard/web_dashboard/) *(HTTPS + WSS live)* |
 | **MQTT Broker (ESP32 TCP)** | `broker.hivemq.com` — Port `1883` *(public demo only)* |
 | **MQTT WebSocket (Dashboard WSS)** | `wss://broker.hivemq.com:8884/mqtt` |
 | **Complete Project Report (PDF)** | [`08_Project_Report/Complete_Project_Report.pdf`](08_Project_Report/Complete_Project_Report.pdf) |
