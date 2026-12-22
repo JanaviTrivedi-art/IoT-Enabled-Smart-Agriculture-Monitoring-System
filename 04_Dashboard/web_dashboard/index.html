@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Agriculture Monitoring System</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌱</text></svg>" />
+  <style>
+    @property --value {
+      syntax: '<number>';
+      inherits: true;
+      initial-value: 0;
+    }
+
+    :root {
+      --green-950: #052e16;
+      --green-900: #14532d;
+      --green-800: #166534;
+      --green-600: #16a34a;
+      --green-500: #22c55e;
+      --green-100: #dcfce7;
+      --green-50:  #f0fdf4;
+      --bg:        #f4f9f4;
+      --surface:   #ffffff;
+      --border:    #d1e7d5;
+      --text:      #1f2937;
+      --muted:     #64748b;
+      --red:       #dc2626;
+      --red-bg:    #fee2e2;
+      --amber:     #d97706;
+      --amber-bg:  #fef3c7;
+      --blue:      #0284c7;
+      --blue-bg:   #e0f2fe;
+      --violet:    #7c3aed;
+      --shadow:    0 4px 18px rgba(20, 83, 45, 0.07);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header.topbar {
+      background: linear-gradient(135deg, var(--green-900), var(--green-800));
+      color: #fff;
+      padding: 1rem 1.5rem;
+      box-shadow: 0 2px 12px rgba(5, 46, 22, 0.2);
+    }
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1.25rem;
+    }
+    .brand { display: flex; align-items: center; gap: 0.75rem; }
+    .brand-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: rgba(255,255,255,0.16);
+      display: grid; place-items: center;
+      font-size: 1.4rem;
+    }
+    .brand h1 { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p  { margin: 0; font-size: 0.8rem; color: #dcfce7; }
+
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    button.btn {
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.35);
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    button.btn:hover { background: rgba(255,255,255,0.22); }
+    button.btn.active { background: #fff; color: var(--green-900); border-color: #fff; }
+    button.btn.warn { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.3rem 0.75rem; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .badge-ok   { background: var(--green-100); color: var(--green-800); }
+    .badge-off  { background: #e5e7eb; color: #4b5563; }
+    .badge-err  { background: var(--red-bg); color: var(--red); }
+    .badge-warn { background: var(--amber-bg); color: #92400e; }
+    .badge-info { background: var(--blue-bg); color: #075985; }
+
+    .notice-banner {
+      max-width: 1320px;
+      margin: 0.9rem auto 0;
+      padding: 0.55rem 1rem;
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-radius: 10px;
+      color: #92400e;
+      font-size: 0.82rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    main {
+      max-width: 1320px;
+      margin: 1rem auto 2rem;
+      padding: 0 1rem;
+      display: grid;
+      gap: 1.1rem;
+    }
+
+    .grid-gauges {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+      gap: 1rem;
+    }
+    .grid-mid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 1rem;
+    }
+    .grid-charts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+    @media (max-width: 900px) {
+      .grid-mid { grid-template-columns: 1fr; }
+    }
+
+    article.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.1rem 1.2rem;
+      box-shadow: var(--shadow);
+      container-type: inline-size;
+    }
+    .card h2 {
+      margin: 0 0 0.7rem;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--green-800);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    /* Cross-browser hollow donut gauge + accessible native <progress> */
+    .gauge-card { display: grid; justify-items: center; text-align: center; gap: 0.55rem; }
+    .progress-ring-wrapper {
+      position: relative;
+      width: 138px;
+      height: 138px;
+      display: grid;
+      place-items: center;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .ring-visual {
+      --size: 138px;
+      --thickness: 15px;
+      --track-color: #e8f5ea;
+      --fill-color: var(--green-600);
+      --value: 0;
+      width: var(--size);
+      height: var(--size);
+      border-radius: 50%;
+      background: conic-gradient(
+        var(--fill-color) calc(var(--value) * 1%),
+        var(--track-color) 0
+      );
+      display: grid;
+      place-items: center;
+      transition: --value 0s ease-in-out;
+    }
+    .ring-visual::before {
+      content: "";
+      width: calc(var(--size) - var(--thickness) * 2);
+      height: calc(var(--size) - var(--thickness) * 2);
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 1px 4px rgba(20, 83, 45, 0.08);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .ring-visual { transition-duration: 0.45s; }
+    }
+    .progress-ring-content {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+    .ring-val  { font-size: 1.55rem; font-weight: 800; color: var(--green-900); line-height: 1.1; }
+    .ring-unit { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+    .ring-sub  { font-size: 0.78rem; color: var(--muted); margin: 0; }
+
+    /* Status list */
+    .status-list { display: grid; gap: 0.65rem; }
+    .status-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 10px;
+      background: var(--green-50);
+      border: 1px solid #dcfce7;
+      font-size: 0.85rem;
+    }
+    .status-row .lbl { font-weight: 600; color: #334155; }
+    .pump-box {
+      text-align: center;
+      padding: 0.9rem;
+      border-radius: 12px;
+      margin-bottom: 0.75rem;
+      border: 2px solid #d1d5db;
+      background: #f8fafc;
+      transition: all 0.25s ease;
+    }
+    .pump-box.on {
+      border-color: var(--green-600);
+      background: var(--green-100);
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.16);
+    }
+    .pump-box .big { font-size: 1.35rem; font-weight: 800; color: var(--green-900); }
+    .pump-box small { color: var(--muted); font-weight: 600; }
+
+    /* Canvas charts */
+    .chart-wrap { position: relative; width: 100%; height: 220px; }
+    canvas.chart { width: 100%; height: 100%; display: block; }
+
+    /* Raw log */
+    .log-box {
+      background: #0f172a;
+      color: #a7f3d0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.76rem;
+      padding: 0.75rem 0.9rem;
+      border-radius: 10px;
+      max-height: 170px;
+      overflow-y: auto;
+      line-height: 1.5;
+    }
+    .log-line { border-bottom: 1px solid rgba(255,255,255,0.06); padding: 2px 0; }
+    .log-line.err { color: #fca5a5; }
+    .log-topic { color: #7dd3fc; font-weight: 600; }
+
+    footer.site-footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      padding: 0 1rem 1.8rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🌱</div>
+        <div>
+          <h1>Smart Agriculture Monitoring System</h1>
+          <p>ESP32 • DHT22 • Soil Moisture • LDR • Automatic Irrigation • MQTT</p>
+        </div>
+      </div>
+      <div class="controls">
+        <span id="connBadge" class="badge badge-off"><span class="dot"></span>Disconnected</span>
+        <button id="btnLive" class="btn" type="button">Connect Live MQTT</button>
+        <button id="btnDemo" class="btn active" type="button">Demo Simulation</button>
+        <button id="btnToggleErr" class="btn warn" type="button">Test DHT22 Error</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="modeBanner" class="notice-banner" role="status">
+    <span><strong>Demo Mode Active:</strong> Displaying clearly labeled <em>illustrative simulated</em> sensor data so you can inspect gauges, hysteresis pump control, and charts offline.</span>
+    <span>Click <strong>Connect Live MQTT</strong> for live Wokwi/ESP32 data from <code>wss://broker.hivemq.com:8884/mqtt</code></span>
+  </div>
+
+  <main>
+    <!-- Live Gauges -->
+    <section class="grid-gauges" aria-label="Live Sensor Gauges">
+      <article class="card gauge-card">
+        <h2>Temperature <span id="dhtMiniBadge" class="badge badge-ok">OK</span></h2>
+        <div class="progress-ring-wrapper">
+          <div id="visTemp" class="ring-visual" aria-hidden="true"></div>
+          <progress id="ringTemp" class="sr-only" max="100" value="0" aria-label="Temperature in Celsius"></progress>
+          <div class="progress-ring-content" aria-hidden="true">
+            <span id="valTemp" class="ring-val">--</span>
+            <span class="ring-unit">°C</span>
+          </div>
+        </div>
+        <p id="subTemp" class="ring-sub">Range: 0–50 °C (DHT22 GPIO 4)</p>
+      </article>
+
+      <article class="card gauge-card">
+        <h2>Humidity <span id="humMiniBadge" class="badge badge-info">RH</span></h2>
+        <div class="progress-ring-wrapper">
+          <div id="visHum" class="ring-visual" aria-hidden="true"></div>
+          <progress id="ringHum" class="sr-only" max="100" value="0" aria-label="Relative humidity percentage"></progress>
+          <div class="progress-ring-content" aria-hidden="true">
+            <span id="valHum" class="ring-val">--</span>
+            <span class="ring-unit">% RH</span>
+          </div>
+        </div>
+        <p id="subHum" class="ring-sub">Range: 0–100% (DHT22 GPIO 4)</p>
+      </article>
+
+      <article class="card gauge-card">
+        <h2>Soil Moisture <span id="moistMiniBadge" class="badge badge-ok">OK</span></h2>
+        <div class="progress-ring-wrapper">
+          <div id="visMoist" class="ring-visual" aria-hidden="true"></div>
+          <progress id="ringMoist" class="sr-only" max="100" value="0" aria-label="Soil moisture percentage"></progress>
+          <div class="progress-ring-content" aria-hidden="true">
+            <span id="valMoist" class="ring-val">--</span>
+            <span class="ring-unit">%</span>
+          </div>
+        </div>
+        <p id="subMoist" class="ring-sub">Trigger ON &lt; 35% • OFF ≥ 55%</p>
+      </article>
+
+      <article class="card gauge-card">
+        <h2>Light Intensity <span id="lightMiniBadge" class="badge badge-warn">--</span></h2>
+        <div class="progress-ring-wrapper">
+          <div id="visLight" class="ring-visual" aria-hidden="true"></div>
+          <progress id="ringLight" class="sr-only" max="100" value="0" aria-label="Light intensity in lux"></progress>
+          <div class="progress-ring-content" aria-hidden="true">
+            <span id="valLight" class="ring-val">--</span>
+            <span class="ring-unit">lux</span>
+          </div>
+        </div>
+        <p id="subLight" class="ring-sub">LDR Module (GPIO 35 ADC1)</p>
+      </article>
+    </section>
+
+    <!-- Status + Primary Trend Chart -->
+    <section class="grid-mid">
+      <article class="card">
+        <h2>Automatic Irrigation &amp; Node</h2>
+        <div id="pumpBox" class="pump-box">
+          <div id="pumpTitle" class="big">PUMP: OFF</div>
+          <small id="pumpDesc">Monitoring soil moisture...</small>
+        </div>
+        <div class="status-list">
+          <div class="status-row"><span class="lbl">Irrigation Mode</span><span id="stMode" class="badge badge-ok">AUTO (Hysteresis)</span></div>
+          <div class="status-row"><span class="lbl">Thresholds</span><span><strong>ON &lt; 35%</strong> | <strong>OFF ≥ 55%</strong></span></div>
+          <div class="status-row"><span class="lbl">Sensor Node (node1)</span><span id="stNode" class="badge badge-ok">DEMO</span></div>
+          <div class="status-row"><span class="lbl">DHT22 Health</span><span id="stDht" class="badge badge-ok">OK</span></div>
+          <div class="status-row"><span class="lbl">Light Condition</span><span id="stLight">—</span></div>
+          <div class="status-row"><span class="lbl">Last Data Received</span><span id="stLast">—</span></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>Temperature (°C) &amp; Humidity (%) History <span class="badge badge-info">Rolling 30 pts</span></h2>
+        <div class="chart-wrap">
+          <canvas id="chartDht" class="chart" aria-label="Temperature and Humidity historical chart"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <!-- Secondary Charts -->
+    <section class="grid-charts">
+      <article class="card">
+        <h2>Soil Moisture History (%) <span class="badge badge-ok">35% / 55% Lines</span></h2>
+        <div class="chart-wrap">
+          <canvas id="chartMoist" class="chart" aria-label="Soil moisture historical chart"></canvas>
+        </div>
+      </article>
+      <article class="card">
+        <h2>Light Intensity History (lux) <span class="badge badge-warn">LDR Curve</span></h2>
+        <div class="chart-wrap">
+          <canvas id="chartLight" class="chart" aria-label="Light intensity historical chart"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <!-- MQTT Raw Feed -->
+    <section>
+      <article class="card">
+        <h2>Live MQTT Telemetry Log <span style="font-size:0.75rem;color:#64748b;font-weight:500;">Topics: farm/node1/{temperature,humidity,moisture,light,status}</span></h2>
+        <div id="mqttLog" class="log-box" aria-live="polite"></div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Security Notice: <code>broker.hivemq.com</code> (TCP 1883 / WSS 8884) is a public demonstration broker with no authentication — not intended for production deployment.
+  </footer>
+
+  <!-- Optional mqtt.js CDN for Live WSS mode; charts & gauges are 100% self-contained -->
+  <script src="https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js" defer></script>
+  <script>
+    const MAX_POINTS = 30;
+    const BROKER_WSS = "wss://broker.hivemq.com:8884/mqtt";
+    const TOPICS = [
+      "farm/node1/temperature",
+      "farm/node1/humidity",
+      "farm/node1/moisture",
+      "farm/node1/light",
+      "farm/node1/status"
+    ];
+
+    let mode = "demo"; // "demo" | "live"
+    let mqttClient = null;
+    let demoTimer = null;
+    let simulateDhtError = false;
+    let demoMoisture = 44.0;
+    let demoPump = false;
+    let demoPhase = 0;
+
+    const history = {
+      labels: [],
+      temp: [],
+      hum: [],
+      moist: [],
+      light: []
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function setRing(el, pct, color, valueText) {
+      const clamped = Math.max(0, Math.min(100, pct));
+      el.setAttribute("value", clamped.toFixed(1));
+      if (valueText) el.setAttribute("aria-valuetext", valueText);
+      const visId = el.id.replace("ring", "vis");
+      const vis = $(visId);
+      if (vis) {
+        vis.style.setProperty("--value", clamped.toFixed(1));
+        vis.style.setProperty("--fill-color", color);
+      }
+    }
+
+    function setBadge(el, text, kind) {
+      el.textContent = text;
+      el.className = "badge " + kind;
+    }
+
+    function logMsg(topic, payloadStr, isErr = false) {
+      const box = $("mqttLog");
+      const row = document.createElement("div");
+      row.className = "log-line" + (isErr ? " err" : "");
+      const ts = new Date().toLocaleTimeString();
+      row.innerHTML = `[${ts}] <span class="log-topic">${topic}</span> → ${payloadStr.replace(/</g, "&lt;")}`;
+      box.prepend(row);
+      while (box.children.length > 40) box.removeChild(box.lastChild);
+    }
+
+    function stampLast() {
+      $("stLast").textContent = new Date().toLocaleTimeString();
+    }
+
+    function pushPoint(series, val) {
+      series.push(val);
+      if (series.length > MAX_POINTS) series.shift();
+    }
+
+    function tickLabel() {
+      const ts = new Date().toLocaleTimeString([], { hour12: false, minute: "2-digit", second: "2-digit" });
+      history.labels.push(ts);
+      if (history.labels.length > MAX_POINTS) history.labels.shift();
+    }
+
+    function updateTemp(d) {
+      if (!d || d.valid === false || d.value === null || Number.isNaN(Number(d.value))) {
+        $("valTemp").textContent = "ERR";
+        setRing($("ringTemp"), 0, "#dc2626", "DHT22 error");
+        setBadge($("dhtMiniBadge"), d?.status || "ERROR", "badge-err");
+        setBadge($("stDht"), "ERROR: " + (d?.status || "TIMEOUT"), "badge-err");
+        $("subTemp").textContent = "No valid reading — check 10kΩ pull-up";
+        pushPoint(history.temp, null);
+        return;
+      }
+      const v = Number(d.value);
+      const col = v > 35 ? "#dc2626" : (v < 18 ? "#0284c7" : "#16a34a");
+      $("valTemp").textContent = v.toFixed(1);
+      setRing($("ringTemp"), (v / 50) * 100, col, `${v.toFixed(1)} degrees Celsius`);
+      setBadge($("dhtMiniBadge"), "OK", "badge-ok");
+      setBadge($("stDht"), "OK", "badge-ok");
+      $("subTemp").textContent = "Range: 0–50 °C (DHT22 GPIO 4)";
+      pushPoint(history.temp, v);
+      stampLast();
+    }
+
+    function updateHum(d) {
+      if (!d || d.valid === false || d.value === null || Number.isNaN(Number(d.value))) {
+        $("valHum").textContent = "ERR";
+        setRing($("ringHum"), 0, "#dc2626", "DHT22 error");
+        pushPoint(history.hum, null);
+        return;
+      }
+      const v = Number(d.value);
+      const col = v < 35 ? "#d97706" : (v > 80 ? "#0284c7" : "#16a34a");
+      $("valHum").textContent = v.toFixed(1);
+      setRing($("ringHum"), v, col, `${v.toFixed(1)} percent relative humidity`);
+      pushPoint(history.hum, v);
+      stampLast();
+    }
+
+    function updateMoist(d) {
+      if (!d || d.value === null || Number.isNaN(Number(d.value))) return;
+      const v = Number(d.value);
+      const col = v < 35 ? "#dc2626" : (v < 55 ? "#d97706" : "#16a34a");
+      const badgeText = v < 35 ? "DRY" : (v < 55 ? "HOLD" : "OPTIMAL");
+      const badgeKind = v < 35 ? "badge-err" : (v < 55 ? "badge-warn" : "badge-ok");
+      $("valMoist").textContent = v.toFixed(1);
+      setRing($("ringMoist"), v, col, `${v.toFixed(1)} percent soil moisture`);
+      setBadge($("moistMiniBadge"), badgeText, badgeKind);
+      $("subMoist").textContent = v < 35 ? "Below 35% — Irrigation Triggered" : (v < 55 ? "Hysteresis Band (35–55%)" : "Safe Moisture Level (≥ 55%)");
+      pushPoint(history.moist, v);
+      stampLast();
+    }
+
+    function updateLight(d) {
+      if (!d || d.value === null || Number.isNaN(Number(d.value))) return;
+      const lux = Number(d.value);
+      const pct = Math.min(100, (lux / 2000) * 100);
+      const level = d.level || (lux < 10 ? "Dark" : lux < 200 ? "Dim / Shade" : lux < 1000 ? "Moderate" : "Bright Daylight");
+      $("valLight").textContent = lux >= 1000 ? (lux / 1000).toFixed(1) + "k" : Math.round(lux);
+      setRing($("ringLight"), pct, lux < 200 ? "#475569" : "#d97706", `${Math.round(lux)} lux, ${level}`);
+      setBadge($("lightMiniBadge"), level, lux < 200 ? "badge-off" : "badge-warn");
+      $("stLight").textContent = `${level} (${d.percent !== undefined ? d.percent + "%" : Math.round(lux) + " lux"})`;
+      $("subLight").textContent = `ADC: ${d.raw_adc ?? "--"} • ${d.voltage !== undefined ? d.voltage + " V" : "GPIO 35"}`;
+      pushPoint(history.light, lux);
+      stampLast();
+    }
+
+    function updateStatus(d) {
+      if (!d) return;
+      const online = d.online === true;
+      const pumpOn = d.pump === "ON" || d.pump_active === true;
+
+      if (mode === "live") {
+        if (!online) setBadge($("stNode"), "OFFLINE", "badge-err");
+        else if (d.source === "sim_test") setBadge($("stNode"), "ONLINE (SIM TEST)", "badge-warn");
+        else setBadge($("stNode"), "ONLINE (ESP32)", "badge-ok");
+      }
+      const box = $("pumpBox");
+      box.classList.toggle("on", pumpOn);
+      $("pumpTitle").textContent = pumpOn ? "WATER PUMP: ON" : "WATER PUMP: OFF";
+      $("pumpDesc").textContent = pumpOn
+        ? "Irrigating field (stops when moisture ≥ 55%)"
+        : "Standby (activates when moisture < 35%)";
+      if (d.dht_ok === false) {
+        setBadge($("stDht"), "ERROR: " + (d.dht_status || "TIMEOUT"), "badge-err");
+      } else if (d.dht_ok === true) {
+        setBadge($("stDht"), "OK", "badge-ok");
+      }
+      stampLast();
+    }
+
+    // Crisp HiDPI Canvas Line Chart Renderer (Zero external dependencies)
+    function drawChart(canvasId, seriesList, yMin, yMax, refLines = []) {
+      const canvas = $(canvasId);
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(240, rect.width);
+      const h = Math.max(180, rect.height);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 42, padR = 14, padT = 22, padB = 26;
+      const pw = w - padL - padR;
+      const ph = h - padT - padB;
+
+      // Grid lines
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1;
+      ctx.font = "11px system-ui, sans-serif";
+      ctx.fillStyle = "#64748b";
+      const steps = 4;
+      for (let i = 0; i <= steps; i++) {
+        const y = padT + (ph * i) / steps;
+        const val = yMax - ((yMax - yMin) * i) / steps;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        ctx.textAlign = "right"; ctx.textBaseline = "middle";
+        ctx.fillText(val >= 1000 ? (val / 1000).toFixed(1) + "k" : Math.round(val), padL - 6, y);
+      }
+
+      // Reference threshold lines
+      refLines.forEach((rl) => {
+        const y = padT + ph * (1 - (rl.val - yMin) / (yMax - yMin));
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = rl.color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = rl.color;
+        ctx.textAlign = "right";
+        ctx.fillText(rl.label, w - padR - 2, y - 7);
+      });
+
+      // Legend
+      let lx = padL;
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      seriesList.forEach((s) => {
+        ctx.fillStyle = s.color;
+        ctx.fillRect(lx, 6, 12, 4);
+        ctx.fillStyle = "#334155";
+        ctx.fillText(s.label, lx + 16, 8);
+        lx += ctx.measureText(s.label).width + 34;
+      });
+
+      // Lines
+      seriesList.forEach((s) => {
+        const pts = s.data;
+        if (!pts.length) return;
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        let started = false;
+        pts.forEach((v, idx) => {
+          if (v === null || v === undefined || Number.isNaN(v)) { started = false; return; }
+          const x = padL + (pts.length === 1 ? pw / 2 : (idx / (pts.length - 1)) * pw);
+          const clamped = Math.max(yMin, Math.min(yMax, v));
+          const y = padT + ph * (1 - (clamped - yMin) / (yMax - yMin));
+          if (!started) { ctx.moveTo(x, y); started = true; }
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // Last dot
+        const last = pts[pts.length - 1];
+        if (last !== null && last !== undefined && !Number.isNaN(last)) {
+          const x = padL + (pts.length === 1 ? pw / 2 : pw);
+          const y = padT + ph * (1 - (Math.max(yMin, Math.min(yMax, last)) - yMin) / (yMax - yMin));
+          ctx.fillStyle = s.color;
+          ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+
+      // X-axis first/last timestamp
+      if (history.labels.length) {
+        ctx.fillStyle = "#64748b";
+        ctx.textAlign = "left"; ctx.textBaseline = "top";
+        ctx.fillText(history.labels[0], padL, h - 18);
+        ctx.textAlign = "right";
+        ctx.fillText(history.labels[history.labels.length - 1], w - padR, h - 18);
+      }
+    }
+
+    function renderAllCharts() {
+      drawChart("chartDht", [
+        { label: "Temp (°C)", data: history.temp, color: "#dc2626" },
+        { label: "Humidity (%)", data: history.hum, color: "#0284c7" }
+      ], 0, 100);
+      drawChart("chartMoist", [
+        { label: "Soil Moisture (%)", data: history.moist, color: "#16a34a" }
+      ], 0, 100, [
+        { val: 35, color: "#dc2626", label: "ON 35%" },
+        { val: 55, color: "#15803d", label: "OFF 55%" }
+      ]);
+      const lMax = Math.max(1200, ...history.light.filter((v) => v !== null), 0);
+      drawChart("chartLight", [
+        { label: "Light (lux)", data: history.light, color: "#d97706" }
+      ], 0, Math.ceil(lMax / 500) * 500);
+    }
+
+    // Demo Simulator (clearly labeled illustrative data)
+    function demoStep() {
+      demoPhase++;
+      if (!demoPump) demoMoisture -= 2.9;
+      else demoMoisture += 4.2;
+      demoMoisture = Math.max(18, Math.min(72, demoMoisture));
+      if (!demoPump && demoMoisture < 35) demoPump = true;
+      else if (demoPump && demoMoisture >= 55) demoPump = false;
+
+      const tempVal = 28.0 + Math.sin(demoPhase * 0.35) * 2.2;
+      const humVal  = 61.0 - Math.sin(demoPhase * 0.35) * 4.5;
+      const luxVal  = 520 + Math.cos(demoPhase * 0.25) * 380;
+      const rawAdc  = Math.round((demoMoisture / 100) * 4095);
+      const ldrAdc  = Math.round(Math.min(4094, Math.max(100, luxVal * 3.1)));
+
+      tickLabel();
+      const tPayload = simulateDhtError
+        ? { node: "node1", value: null, unit: "C", valid: false, status: "TIMEOUT" }
+        : { node: "node1", value: Number(tempVal.toFixed(1)), unit: "C", valid: true, status: "OK" };
+      const hPayload = simulateDhtError
+        ? { node: "node1", value: null, unit: "%", valid: false, status: "TIMEOUT" }
+        : { node: "node1", value: Number(humVal.toFixed(1)), unit: "%", valid: true, status: "OK" };
+      const mPayload = { node: "node1", value: Number(demoMoisture.toFixed(1)), unit: "%", raw_adc: rawAdc, valid: true, pump: demoPump ? "ON" : "OFF" };
+      const lPayload = { node: "node1", value: Number(luxVal.toFixed(1)), unit: "lux", percent: Number(((ldrAdc / 4095) * 100).toFixed(1)), raw_adc: ldrAdc, voltage: Number(((ldrAdc / 4095) * 3.3).toFixed(2)) };
+      const sPayload = { node: "node1", online: true, pump: demoPump ? "ON" : "OFF", pump_active: demoPump, mode: "AUTO", dht_ok: !simulateDhtError, dht_status: simulateDhtError ? "TIMEOUT" : "OK" };
+
+      updateTemp(tPayload);
+      updateHum(hPayload);
+      updateMoist(mPayload);
+      updateLight(lPayload);
+      updateStatus(sPayload);
+      renderAllCharts();
+
+      logMsg("farm/node1/temperature [DEMO]", JSON.stringify(tPayload), simulateDhtError);
+      logMsg("farm/node1/moisture [DEMO]", JSON.stringify(mPayload));
+    }
+
+    function stopDemo() {
+      if (demoTimer) { clearInterval(demoTimer); demoTimer = null; }
+    }
+
+    function stopMqtt() {
+      if (mqttClient) { try { mqttClient.end(true); } catch (_) {} mqttClient = null; }
+    }
+
+    function startDemo() {
+      stopMqtt();
+      mode = "demo";
+      $("btnDemo").classList.add("active");
+      $("btnLive").classList.remove("active");
+      setBadge($("connBadge"), "Demo Active", "badge-warn");
+      setBadge($("stNode"), "DEMO", "badge-warn");
+      $("modeBanner").innerHTML = `<span><strong>Demo Mode Active:</strong> Displaying clearly labeled <em>illustrative simulated</em> sensor data so you can inspect gauges, hysteresis pump control, and charts offline.</span><span>Click <strong>Connect Live MQTT</strong> for live Wokwi/ESP32 data from <code>wss://broker.hivemq.com:8884/mqtt</code></span>`;
+      demoStep();
+      demoTimer = setInterval(demoStep, 2000);
+    }
+
+    function startLiveMqtt() {
+      stopDemo();
+      mode = "live";
+      $("btnLive").classList.add("active");
+      $("btnDemo").classList.remove("active");
+      setBadge($("connBadge"), "Connecting…", "badge-info");
+      setBadge($("stNode"), "CONNECTING", "badge-info");
+      $("modeBanner").innerHTML = `<span><strong>Live MQTT Mode:</strong> Subscribed to <code>farm/node1/#</code> via <code>${BROKER_WSS}</code>.</span><span>Start your Wokwi ESP32 simulation to stream real telemetry.</span>`;
+
+      if (typeof mqtt === "undefined") {
+        setBadge($("connBadge"), "Offline (no mqtt.js)", "badge-err");
+        logMsg("SYSTEM", "mqtt.js CDN could not load (offline environment). Switch back to Demo Simulation.", true);
+        return;
+      }
+
+      const clientId = "SmartAgriWeb-" + Math.random().toString(16).slice(2, 8);
+      mqttClient = mqtt.connect(BROKER_WSS, { clientId, clean: true, reconnectPeriod: 4000 });
+
+      mqttClient.on("connect", () => {
+        setBadge($("connBadge"), "MQTT Connected", "badge-ok");
+        logMsg("SYSTEM", `Connected to ${BROKER_WSS} as ${clientId}`);
+        mqttClient.subscribe(TOPICS, (err) => {
+          if (err) logMsg("SYSTEM", "Subscribe error: " + err.message, true);
+          else logMsg("SYSTEM", "Subscribed to farm/node1/{temperature,humidity,moisture,light,status}");
+        });
+      });
+
+      mqttClient.on("message", (topic, buf) => {
+        const raw = buf.toString();
+        let data = null;
+        try { data = JSON.parse(raw); } catch (_) {
+          logMsg(topic, "Invalid JSON: " + raw, true);
+          return;
+        }
+        logMsg(topic, raw, data.valid === false || data.dht_ok === false);
+        if (topic.endsWith("/temperature")) { tickLabel(); updateTemp(data); }
+        else if (topic.endsWith("/humidity")) updateHum(data);
+        else if (topic.endsWith("/moisture")) updateMoist(data);
+        else if (topic.endsWith("/light")) updateLight(data);
+        else if (topic.endsWith("/status")) updateStatus(data);
+        renderAllCharts();
+      });
+
+      mqttClient.on("offline", () => {
+        setBadge($("connBadge"), "MQTT Offline", "badge-err");
+        setBadge($("stNode"), "OFFLINE", "badge-err");
+      });
+      mqttClient.on("error", (err) => {
+        logMsg("SYSTEM", "MQTT Error: " + err.message, true);
+      });
+    }
+
+    $("btnDemo").addEventListener("click", startDemo);
+    $("btnLive").addEventListener("click", startLiveMqtt);
+    $("btnToggleErr").addEventListener("click", () => {
+      simulateDhtError = !simulateDhtError;
+      $("btnToggleErr").textContent = simulateDhtError ? "Clear DHT22 Error" : "Test DHT22 Error";
+      if (mode === "demo") demoStep();
+    });
+    window.addEventListener("resize", renderAllCharts);
+
+    // Boot into Demo mode immediately so judges/viewers see a live UI
+    startDemo();
+  </script>
+</body>
+</html>

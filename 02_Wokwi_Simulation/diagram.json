@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "author": "Smart Agriculture Monitoring System Team",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": -80,
+      "left": 280,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot2",
+      "top": -30,
+      "left": -35,
+      "attrs": { "value": "300" }
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht3",
+      "top": -65,
+      "left": 115,
+      "attrs": { "temperature": "28.5", "humidity": "62" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": -118,
+      "left": 115,
+      "attrs": { "value": "10000" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led2",
+      "top": 168,
+      "left": -30,
+      "attrs": { "color": "blue" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r2",
+      "top": 130,
+      "left": -15,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-photoresistor-sensor",
+      "id": "ldr1",
+      "top": 170,
+      "left": 75,
+      "attrs": { "rl10": "50", "gamma": "0.7" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+
+    [ "pot2:VCC", "esp:3V3", "red", [ "v-67.2", "h288" ] ],
+    [ "pot2:GND", "esp:GND.1", "black", [ "v86.4", "h240" ] ],
+    [ "pot2:SIG", "esp:34", "orange", [ "v105.6", "h220", "v-134.4" ] ],
+
+    [ "dht3:VCC", "esp:3V3", "red", [ "v28.8", "h120", "v-115.2" ] ],
+    [ "dht3:GND", "esp:GND.3", "black", [ "v96", "h255", "v-153.6" ] ],
+    [ "dht3:SDA", "esp:4", "green", [ "v115.2", "h290", "v-76.8" ] ],
+
+    [ "dht3:SDA", "r1:1", "green", [ "v19.2", "h-38.4", "v-172.8" ] ],
+    [ "r1:2", "esp:3V3", "red", [ "h86.4", "v86.4" ] ],
+
+    [ "ldr1:VCC", "esp:3V3", "red", [ "h19.2", "v-268.8", "h96" ] ],
+    [ "ldr1:GND", "esp:GND.2", "black", [ "h153.6", "v-259.2" ] ],
+    [ "ldr1:AO", "esp:35", "purple", [ "h28.8", "v-230.4" ] ],
+
+    [ "esp:25", "r2:1", "blue", [ "h-153.6", "v96" ] ],
+    [ "r2:2", "led2:A", "blue", [ "v0" ] ],
+    [ "led2:C", "esp:GND.1", "black", [ "v-96", "h288", "v-28.8" ] ]
+  ],
+  "dependencies": {}
+}

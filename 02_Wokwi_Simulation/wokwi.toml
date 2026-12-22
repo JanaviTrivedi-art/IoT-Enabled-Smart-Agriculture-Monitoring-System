@@ -1,0 +1,4 @@
+[wokwi]
+version = 1
+firmware = "../01_ESP32_Code/build/sketch.ino.bin"
+elf = "../01_ESP32_Code/build/sketch.ino.elf"
